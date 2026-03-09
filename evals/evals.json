@@ -1,0 +1,17 @@
+{
+  "skill_name": "playwright",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "현재 디렉토리에 playwright 테스트 프로젝트가 없어. 간단한 예시 테스트를 만들고 example.com이 제대로 뜨는지 확인하는 테스트를 playwright로 실행해줘. 테스트 파일 생성부터 실행까지 해줘.",
+      "expected_output": "playwright.config.ts 또는 설정 파일 생성, 테스트 파일 작성, playwright test 실행 후 결과 출력",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "playwright CLI를 써서 https://example.com 스크린샷을 찍어서 /tmp/example-screenshot.png 로 저장해줘.",
+      "expected_output": "playwright screenshot 명령 실행, /tmp/example-screenshot.png 파일 생성 확인",
+      "files": []
+    }
+  ]
+}
