@@ -189,6 +189,40 @@ const download = await downloadPromise;
 await download.saveAs('downloaded.pdf');
 ```
 
+### WebSocket 모니터링 & 테스트
+```ts
+test('WebSocket 메시지 수신 확인', async ({ page }) => {
+  const messages: string[] = [];
+
+  // WebSocket 연결 감지
+  page.on('websocket', ws => {
+    ws.on('framereceived', ({ payload }) => messages.push(payload.toString()));
+    ws.on('framesent', ({ payload }) => console.log('sent:', payload));
+    ws.on('close', () => console.log('ws closed'));
+  });
+
+  await page.goto('/chat');
+  await page.getByRole('button', { name: '연결' }).click();
+
+  // 메시지 수신 대기
+  await expect.poll(() => messages.length).toBeGreaterThan(0);
+  expect(messages[0]).toContain('welcome');
+});
+
+test('WebSocket Mock (가짜 서버)', async ({ page }) => {
+  await page.routeWebSocket('wss://api.example.com/ws', ws => {
+    ws.onMessage(msg => {
+      if (msg === 'ping') ws.send('pong');
+    });
+    // 연결 즉시 메시지 전송
+    ws.send(JSON.stringify({ type: 'connected', userId: 'test-user' }));
+  });
+
+  await page.goto('/realtime-app');
+  await expect(page.getByText('connected')).toBeVisible();
+});
+```
+
 ## 금지 사항 (절대 위반 금지)
 - MCP 서버 실행 금지
 - `playwright mcp` 관련 명령어 절대 사용 금지

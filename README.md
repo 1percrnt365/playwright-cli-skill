@@ -130,6 +130,8 @@ alias pwr="pw test --repeat-each=5"
 | API testing | `page.request.post()` | HTTP requests |
 | File upload | `waitForEvent('filechooser')` | File input |
 | File download | `waitForEvent('download')` | Download handling |
+| WebSocket monitor | `page.on('websocket', ...)` | Message logging |
+| WebSocket mock | `page.routeWebSocket()` | Fake WS server |
 
 ---
 
