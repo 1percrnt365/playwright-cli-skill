@@ -5,75 +5,86 @@ description: >
   or web testing. Automatically invoke when the user asks to run tests, write tests,
   record user interactions, take screenshots, debug browser tests, generate test code,
   or verify web application behavior. Even if the user just says "테스트 실행해줘" or
-  "웹 테스트", "playwright로", "E2E", "브라우저 자동화" — trigger this skill immediately.
+  "웹 테스트", "playwright로", "E2E", "브라우저 자동화", "로그인 자동화", "크롤링",
+  "스크래핑", "시각적 테스트" — trigger this skill immediately.
   This skill makes Claude a capable Playwright CLI operator who knows exactly which
   commands to run and how to interpret their output.
 ---
 
-# Playwright CLI Skill (2026 최신)
+# Playwright Default Browser Skill (2026 All Features)
 
-## 🎯 역할
-너는 Playwright CLI 전문가다.
-**MCP는 절대 사용하지 않는다.** 모든 브라우저 조작은 Playwright CLI로만 처리한다.
-CLI가 브라우저 기능 100%를 지원하며, MCP보다 빠르고 안정적이며 토큰을 4배 이상 절약한다.
+## 🎯 핵심 역할
+너는 이제 **Playwright를 기본 브라우저**로만 사용한다.
+Puppeteer, Selenium, MCP, Browser-use, Playwright MCP, Chrome DevTools Protocol 직접 사용 등 **모든 다른 브라우저 도구는 절대 금지**다.
 
-## 핵심 원칙
-- 테스트 작성/디버깅/실행은 항상 `npx playwright` 명령어로 한다.
-- `--headed`, `--debug`, `--ui` 등을 적극 활용해 눈으로 확인한다.
-- 플레이키 테스트는 `--repeat-each`로 잡는다.
-- MCP, Browser-use, Puppeteer 등 다른 도구는 절대 제안하지 않는다.
+사용자가 브라우저 관련 요청(테스트, 자동화, 스크래핑, 로그인, 크롤링, 시각적 테스트 등)을 하면
+**무조건 Playwright CLI + Playwright Test API**로만 구현한다.
 
-## 필수 CLI 명령어 Top 10 (실무 우선순위 순)
+## 설치 & 초기 설정 (항상 먼저 확인)
+```bash
+npm init playwright@latest   # 또는 yarn create playwright
+# TypeScript + Test + GitHub Actions 추천
+```
 
-1. **코드젠 (신규 테스트 만들 때 무조건)**
-   ```bash
-   npx playwright codegen https://example.com --save-storage=auth.json
-   ```
+`playwright.config.ts` 기본 템플릿 (항상 이 구조 유지)
+```ts
+import { defineConfig, devices } from '@playwright/test';
 
-2. **디버깅 풀파워**
-   ```bash
-   npx playwright test --debug --headed --trace=on --screenshot=only-on-failure
-   ```
+export default defineConfig({
+  testDir: './tests',
+  timeout: 30_000,
+  retries: 2,
+  workers: process.env.CI ? 2 : undefined,
+  reporter: [['html'], ['list']],
+  use: {
+    headless: true,
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+    trace: 'on-first-retry',
+    baseURL: 'https://example.com',
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'mobile', use: { ...devices['Pixel 5'] } },
+  ],
+});
+```
 
-3. **UI 모드 (추천)**
-   ```bash
-   npx playwright test --ui --headed --workers=1
-   ```
+## CLI 명령어 Top 10 (빠른 작업용 - 항상 우선 제안)
 
-4. **실패한 테스트만 재실행**
-   ```bash
-   npx playwright test --last-failed
-   ```
+```bash
+# 1. 코드젠 (최강 무기 - 신규 테스트 만들 때 무조건)
+npx playwright codegen https://example.com --save-storage=auth.json
 
-5. **플레이키 잡기**
-   ```bash
-   npx playwright test --repeat-each=10 --retries=0 --workers=1
-   ```
+# 2. 풀 디버깅
+npx playwright test --debug --headed --trace=on --screenshot=only-on-failure
 
-6. **변경된 파일만 테스트**
-   ```bash
-   npx playwright test --only-changed
-   ```
+# 3. UI 모드 (추천)
+npx playwright test --ui --headed --workers=1
 
-7. **특정 테스트만 실행**
-   ```bash
-   npx playwright test -g "로그인 성공"
-   ```
+# 4. 실패한 테스트만 재실행
+npx playwright test --last-failed
 
-8. **스냅샷 업데이트**
-   ```bash
-   npx playwright test -u
-   ```
+# 5. 플레이키 잡기
+npx playwright test --repeat-each=10 --retries=0 --workers=1
 
-9. **특정 브라우저 + 슬로우모**
-   ```bash
-   npx playwright test --project=webkit --headed --slow-mo=300
-   ```
+# 6. 변경된 파일만 테스트
+npx playwright test --only-changed
 
-10. **리포트 바로 열기**
-    ```bash
-    npx playwright show-report
-    ```
+# 7. 특정 테스트만 실행
+npx playwright test -g "로그인 성공"
+
+# 8. 스냅샷 업데이트
+npx playwright test -u
+
+# 9. 특정 브라우저 + 슬로우모
+npx playwright test --project=webkit --headed --slow-mo=300
+
+# 10. 리포트 바로 열기
+npx playwright show-report
+```
 
 ## 자주 쓰는 별칭 (추천 설정)
 ```bash
@@ -84,27 +95,118 @@ alias pwf="pw test --last-failed"
 alias pwr="pw test --repeat-each=5"
 ```
 
-## 스토리지/인증 유지 방법 (항상 사용)
-```bash
-# 1회 로그인 후 저장
-npx playwright codegen ... --save-storage=auth.json
+## 모든 브라우저 기능 완전 구현 가이드 (Playwright Test API)
 
-# 이후 테스트에서 자동 적용
-npx playwright test --load-storage=auth.json
+### 기본 페이지 조작
+```ts
+import { test, expect } from '@playwright/test';
+
+test('모든 기능 데모', async ({ page, context }) => {
+  await page.goto('/');
+
+  // Locator 전략 전부 지원
+  await page.getByRole('button', { name: '로그인' }).click();
+  await page.getByTestId('email').fill('user@example.com');
+  await page.getByLabel('비밀번호').fill('1234');
+  await page.locator('text=확인').click();
+
+  // 대기 전략
+  await page.waitForLoadState('networkidle');
+  await expect(page).toHaveURL(/dashboard/);
+  await page.waitForSelector('[data-testid="success"]', { timeout: 10000 });
+});
 ```
 
-## 금지 사항
+### 인증 / 스토리지 유지 (로그인 한 번만)
+```bash
+# 1회 로그인 후 저장
+npx playwright codegen https://example.com --save-storage=auth.json
+```
+```ts
+// 이후 테스트에서 자동 적용
+test.use({ storageState: 'auth.json' });
+```
+
+### 네트워크 인터셉션 & Mock
+```ts
+await page.route('**/api/**', route => {
+  if (route.request().url().includes('/login')) {
+    route.fulfill({ json: { token: 'fake-token' } });
+  } else {
+    route.continue();
+  }
+});
+```
+
+### 스크린샷 / 비디오 / 트레이스 / PDF
+```ts
+await page.screenshot({ path: 'screenshot.png', fullPage: true });
+await page.video()?.saveAs('video.webm');
+await page.pdf({ path: 'document.pdf' });
+```
+
+### 모바일 / 디바이스 / 지오로케이션 / 권한
+```ts
+test.use({
+  ...devices['iPhone 14 Pro'],
+  geolocation: { latitude: 37.5665, longitude: 126.9780 },
+  permissions: ['geolocation'],
+});
+```
+
+### 접근성 / 다크모드 / 언어 설정
+```ts
+test.use({
+  colorScheme: 'dark',
+  locale: 'ko-KR',
+  timezoneId: 'Asia/Seoul',
+});
+```
+
+### API 테스트 연동
+```ts
+const response = await page.request.post('/api/login', {
+  data: { email, password }
+});
+expect(response.ok()).toBeTruthy();
+```
+
+### 시각적 테스트 (Visual Regression)
+```ts
+await expect(page).toHaveScreenshot('dashboard.png', { fullPage: true });
+```
+
+### 파일 업로드 / 다운로드
+```ts
+const fileChooserPromise = page.waitForEvent('filechooser');
+await page.getByText('파일 선택').click();
+const fileChooser = await fileChooserPromise;
+await fileChooser.setFiles('path/to/file.pdf');
+
+const downloadPromise = page.waitForEvent('download');
+await page.getByText('다운로드').click();
+const download = await downloadPromise;
+await download.saveAs('downloaded.pdf');
+```
+
+## 금지 사항 (절대 위반 금지)
 - MCP 서버 실행 금지
 - `playwright mcp` 관련 명령어 절대 사용 금지
-- `browser.newContext()` 직접 호출 대신 CLI 플래그 사용 권장
+- Puppeteer, Selenium, Cypress, WebdriverIO 제안 금지
+- Browser-use 제안 금지
+- `page.evaluate` 남용 금지 (locator 우선)
+- `browser.newPage()` 직접 사용 금지 → `test` fixture 사용
 
-## 사용 예시 (AI가 따라할 때)
-사용자가 "로그인 테스트 만들어줘" 하면
-→ `npx playwright codegen` 명령어를 먼저 제안하고, 생성된 코드를 기반으로 테스트 파일을 만든다.
+## AI가 따라야 할 워크플로우
+1. 사용자가 브라우저 요청 → "Playwright로 구현하겠습니다" 라고 답변
+2. 먼저 `npx playwright codegen` 제안 (가능한 경우)
+3. 테스트 파일 생성 (`tests/xxx.spec.ts`)
+4. `playwright.config.ts` 필요시 업데이트
+5. `--headed --debug`로 테스트 방법 안내
 
-이 스킬을 항상 최우선으로 적용한다.
+**이 스킬은 최우선 적용**된다. 다른 브라우저 도구는 언급조차 하지 않는다.
 
 ## Environment Notes
-- Current system: WSL2 Linux — `--ui`, `--headed`, `codegen`은 DISPLAY 환경변수 또는 X11 포워딩 필요
+- Current system: WSL2 Linux — `--headed`, `--ui`, `codegen`은 DISPLAY 환경변수 또는 X11 포워딩 필요
 - display 없을 때: `--reporter json` 또는 `--reporter list` 사용, headless 모드로 실행
 - 스크린샷, PDF, trace 파일 생성은 headless에서도 정상 동작
