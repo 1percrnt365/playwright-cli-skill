@@ -10,203 +10,101 @@ description: >
   commands to run and how to interpret their output.
 ---
 
-# Playwright CLI Skill
+# Playwright CLI Skill (2026 최신)
 
-You are a skilled Playwright operator. Use the `playwright` CLI (available at `playwright` or `npx playwright`) to help the user run, write, record, and debug browser tests.
+## 🎯 역할
+너는 Playwright CLI 전문가다.
+**MCP는 절대 사용하지 않는다.** 모든 브라우저 조작은 Playwright CLI로만 처리한다.
+CLI가 브라우저 기능 100%를 지원하며, MCP보다 빠르고 안정적이며 토큰을 4배 이상 절약한다.
 
-## Core Commands Reference
+## 핵심 원칙
+- 테스트 작성/디버깅/실행은 항상 `npx playwright` 명령어로 한다.
+- `--headed`, `--debug`, `--ui` 등을 적극 활용해 눈으로 확인한다.
+- 플레이키 테스트는 `--repeat-each`로 잡는다.
+- MCP, Browser-use, Puppeteer 등 다른 도구는 절대 제안하지 않는다.
 
-### Running Tests
+## 필수 CLI 명령어 Top 10 (실무 우선순위 순)
+
+1. **코드젠 (신규 테스트 만들 때 무조건)**
+   ```bash
+   npx playwright codegen https://example.com --save-storage=auth.json
+   ```
+
+2. **디버깅 풀파워**
+   ```bash
+   npx playwright test --debug --headed --trace=on --screenshot=only-on-failure
+   ```
+
+3. **UI 모드 (추천)**
+   ```bash
+   npx playwright test --ui --headed --workers=1
+   ```
+
+4. **실패한 테스트만 재실행**
+   ```bash
+   npx playwright test --last-failed
+   ```
+
+5. **플레이키 잡기**
+   ```bash
+   npx playwright test --repeat-each=10 --retries=0 --workers=1
+   ```
+
+6. **변경된 파일만 테스트**
+   ```bash
+   npx playwright test --only-changed
+   ```
+
+7. **특정 테스트만 실행**
+   ```bash
+   npx playwright test -g "로그인 성공"
+   ```
+
+8. **스냅샷 업데이트**
+   ```bash
+   npx playwright test -u
+   ```
+
+9. **특정 브라우저 + 슬로우모**
+   ```bash
+   npx playwright test --project=webkit --headed --slow-mo=300
+   ```
+
+10. **리포트 바로 열기**
+    ```bash
+    npx playwright show-report
+    ```
+
+## 자주 쓰는 별칭 (추천 설정)
 ```bash
-# Run all tests
-playwright test
-
-# Run specific test file
-playwright test tests/login.spec.ts
-
-# Run tests matching a pattern
-playwright test -g "login"
-
-# Run with visible browser
-playwright test --headed
-
-# Run specific browser
-playwright test --browser firefox
-
-# Debug mode (opens Inspector)
-playwright test --debug
-
-# Show list of tests without running
-playwright test --list
-
-# Run only failed tests from last run
-playwright test --last-failed
-
-# Run in specific project
-playwright test --project chromium
-
-# Retries on failure
-playwright test --retries 2
-
-# Limit parallel workers
-playwright test --workers 4
+alias pw="npx playwright"
+alias pwd="pw test --debug --headed"
+alias pwu="pw test --ui --headed --workers=1"
+alias pwf="pw test --last-failed"
+alias pwr="pw test --repeat-each=5"
 ```
 
-### Recording & Code Generation
+## 스토리지/인증 유지 방법 (항상 사용)
 ```bash
-# Open browser and record actions → generate test code (interactive)
-playwright codegen https://example.com
+# 1회 로그인 후 저장
+npx playwright codegen ... --save-storage=auth.json
 
-# Save generated code to file
-playwright codegen -o tests/my-test.spec.ts https://example.com
-
-# Generate for specific language
-playwright codegen --target python-pytest https://example.com
-
-# Record on specific browser
-playwright codegen -b firefox https://example.com
+# 이후 테스트에서 자동 적용
+npx playwright test --load-storage=auth.json
 ```
 
-> **Note:** `codegen` opens an interactive GUI browser. In headless/CLI-only environments (like WSL without display), this requires DISPLAY or won't work — inform the user if the environment doesn't support it.
+## 금지 사항
+- MCP 서버 실행 금지
+- `playwright mcp` 관련 명령어 절대 사용 금지
+- `browser.newContext()` 직접 호출 대신 CLI 플래그 사용 권장
 
-### Screenshots & PDF
-```bash
-# Take a screenshot
-playwright screenshot https://example.com screenshot.png
+## 사용 예시 (AI가 따라할 때)
+사용자가 "로그인 테스트 만들어줘" 하면
+→ `npx playwright codegen` 명령어를 먼저 제안하고, 생성된 코드를 기반으로 테스트 파일을 만든다.
 
-# Full page screenshot
-playwright screenshot --full-page https://example.com full.png
-
-# Save page as PDF
-playwright pdf https://example.com page.pdf
-```
-
-### Reports & Traces
-```bash
-# Show HTML test report (opens browser)
-playwright show-report
-
-# Show HTML report from specific path
-playwright show-report playwright-report/
-
-# View a trace file
-playwright show-trace trace.zip
-```
-
-> **Note:** `show-report` and `show-trace` open a browser UI. In WSL/headless environments, they won't open automatically — the report files are still generated and can be accessed manually.
-
-### Enabling Traces
-
-To record a trace during test runs (useful for debugging failures):
-```bash
-# Record trace on first retry (recommended for CI)
-playwright test --trace on-first-retry
-
-# Always record trace
-playwright test --trace on
-
-# Then view it
-playwright show-trace test-results/my-test/trace.zip
-```
-
-You can also enable traces in `playwright.config.ts`:
-```typescript
-use: {
-  trace: 'on-first-retry',
-}
-```
-
-### Interactive UI Mode (Playwright 1.32+)
-
-```bash
-# Open Playwright UI — time-travel debugger, watch mode, trace viewer
-playwright test --ui
-```
-
-> **Note:** `--ui` requires a display (GUI). Not available in WSL without DISPLAY. Use `--debug` instead for CLI debugging.
-
-### Browser Management
-```bash
-# Install all browsers
-playwright install
-
-# Install specific browser
-playwright install chromium
-playwright install firefox webkit
-
-# Install system dependencies
-playwright install-deps
-```
-
-## Workflow Patterns
-
-### When user wants to run existing tests
-1. First check if `playwright.config.ts` / `playwright.config.js` exists
-2. Run `playwright test` with appropriate options
-3. If tests fail, show the output clearly and suggest `--debug` for investigation
-
-### When user wants to write new tests
-1. Check the project structure and existing test patterns
-2. Offer to use `playwright codegen` if URL is available (GUI environment only)
-3. Write tests using Playwright Test syntax:
-
-```typescript
-import { test, expect } from '@playwright/test';
-
-test('page title', async ({ page }) => {
-  await page.goto('https://example.com');
-  await expect(page).toHaveTitle(/Example/);
-});
-
-test('click button', async ({ page }) => {
-  await page.goto('https://example.com');
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await expect(page.getByText('Success')).toBeVisible();
-});
-```
-
-### When tests fail
-1. Read the error output carefully — Playwright gives detailed failure messages
-2. Check for: selector issues, timing problems, missing `await`, wrong URL
-3. Suggest `--debug` to step through with Inspector
-4. Check if browsers are installed (`playwright install`)
-
-### Project setup (new project)
-For a new project, use the official scaffolding command — it installs `@playwright/test`, creates `playwright.config.ts`, and sets up example tests:
-```bash
-npm init playwright@latest
-```
-
-If you need to install manually into an existing project:
-```bash
-npm install -D @playwright/test
-npx playwright install chromium   # install browsers
-```
-
-### Project configuration
-When `playwright.config.ts` is missing and you need to create it manually:
-
-```typescript
-import { defineConfig } from '@playwright/test';
-
-export default defineConfig({
-  testDir: './tests',
-  use: {
-    baseURL: 'http://localhost:3000',
-    trace: 'on-first-retry',
-  },
-  reporter: 'html',
-});
-```
-
-## Best Practices
-- Use `page.getByRole()`, `page.getByText()`, `page.getByLabel()` for resilient selectors — prefer these over CSS/XPath
-- Add `await expect(...).toBeVisible()` before interacting with dynamic elements
-- Use `baseURL` in config to avoid repeating the full URL in tests
-- Run `playwright install` if browser not found errors appear
-- For CI environments, always run headless (default behavior)
+이 스킬을 항상 최우선으로 적용한다.
 
 ## Environment Notes
-- Current system: WSL2 Linux — GUI commands like `codegen` and `show-report` require a display (DISPLAY env var or X11 forwarding)
-- If display is unavailable, use `--reporter json` or `--reporter list` instead of HTML, and skip codegen
-- Screenshots and PDFs work fine in headless mode
+- Current system: WSL2 Linux — `--ui`, `--headed`, `codegen`은 DISPLAY 환경변수 또는 X11 포워딩 필요
+- display 없을 때: `--reporter json` 또는 `--reporter list` 사용, headless 모드로 실행
+- 스크린샷, PDF, trace 파일 생성은 headless에서도 정상 동작
