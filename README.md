@@ -1,17 +1,27 @@
 # Playwright CLI Skill for Claude Code
 
-A [Claude Code](https://claude.ai/claude-code) skill that turns Claude into a capable Playwright CLI operator — capable of running, writing, recording, and debugging browser tests.
+A [Claude Code](https://claude.ai/claude-code) skill that turns Claude into a capable Playwright CLI operator — running, writing, recording, debugging browser tests, and full browser automation without MCP.
 
 ## What This Skill Does
 
-When invoked, Claude understands how to:
+When invoked, Claude:
 
-- Run E2E tests with the right CLI flags
-- Write Playwright Test code with resilient selectors
-- Record user interactions via `codegen`
-- Debug failures using Inspector and trace viewer
-- Take screenshots and generate PDFs
-- Set up new projects from scratch
+- Controls browsers via `--headed`, `--debug`, `--ui` CLI flags — no MCP needed
+- Records interactions and generates test code with `codegen`
+- Runs, filters, and debugs tests with the right CLI flags
+- Persists auth/session state with `--save-storage` / `--load-storage`
+- Sets up new projects from scratch
+
+## CLI-Only Approach
+
+**MCP is not used.** All browser control is handled by Playwright CLI flags.
+
+| Why CLI over MCP | |
+|---|---|
+| No setup required | Works immediately after `npm install` |
+| 4x token savings | No MCP tool call overhead |
+| Faster & stable | Direct CLI execution |
+| Full feature parity | `--headed` covers all browser use cases |
 
 ## Auto-Trigger Keywords
 
@@ -33,53 +43,92 @@ cp SKILL.md ~/.claude/skills/playwright/SKILL.md
 cp SKILL.md .claude/skills/playwright/SKILL.md
 ```
 
+## Browser Automation
+
+### Top 10 CLI Commands
+
+| Priority | Purpose | Command |
+|---|---|---|
+| 1 | Record interactions → generate test | `npx playwright codegen URL --save-storage=auth.json` |
+| 2 | Full debug with trace | `npx playwright test --debug --headed --trace=on` |
+| 3 | Visual UI mode | `npx playwright test --ui --headed --workers=1` |
+| 4 | Re-run only failures | `npx playwright test --last-failed` |
+| 5 | Catch flaky tests | `npx playwright test --repeat-each=10 --retries=0 --workers=1` |
+| 6 | Test only changed files | `npx playwright test --only-changed` |
+| 7 | Run by name pattern | `npx playwright test -g "login"` |
+| 8 | Update snapshots | `npx playwright test -u` |
+| 9 | Specific browser + slow motion | `npx playwright test --project=webkit --headed --slow-mo=300` |
+| 10 | Open HTML report | `npx playwright show-report` |
+
+### Shell Aliases (Recommended)
+
+```bash
+alias pw="npx playwright"
+alias pwd="pw test --debug --headed"
+alias pwu="pw test --ui --headed --workers=1"
+alias pwf="pw test --last-failed"
+alias pwr="pw test --repeat-each=5"
+```
+
+### Auth / Session Persistence
+
+```bash
+# Save login state once
+npx playwright codegen https://example.com --save-storage=auth.json
+
+# Reuse in all subsequent tests
+npx playwright test --load-storage=auth.json
+```
+
 ## Skill Coverage
 
 ### Commands Covered
 
 | Category | Commands |
 |---|---|
-| Running Tests | `test`, `test -g`, `test --headed`, `test --debug`, `test --last-failed` |
-| Code Generation | `codegen`, `codegen -o`, `codegen --target` |
-| Screenshots & PDF | `screenshot`, `screenshot --full-page`, `pdf` |
+| Browser Control | `--headed`, `--debug`, `--ui`, `--slow-mo` |
+| Code Generation | `codegen`, `codegen --save-storage` |
+| Test Execution | `test`, `test -g`, `test --last-failed`, `test --only-changed` |
+| Flaky Detection | `--repeat-each`, `--retries` |
+| Snapshots | `test -u` |
 | Reports & Traces | `show-report`, `show-trace`, `--trace on-first-retry` |
-| UI Mode | `test --ui` (Playwright 1.32+) |
 | Browser Management | `install`, `install-deps` |
-
-### Workflow Patterns
-
-- **Run existing tests** — checks config, runs with appropriate flags, suggests debug on failure
-- **Write new tests** — follows project structure, uses semantic selectors
-- **Fix failing tests** — analyzes error output, suggests Inspector debugging
-- **New project setup** — scaffolds with `npm init playwright@latest`
 
 ### Best Practices Enforced
 
 - Prefer `getByRole()`, `getByText()`, `getByLabel()` over CSS/XPath selectors
 - Use `baseURL` in config to avoid URL repetition
 - Enable `trace: 'on-first-retry'` for CI debugging
-- Run headless by default in CI environments
+- MCP, Browser-use, Puppeteer are never suggested
 
 ## Environment Notes
 
-- **WSL2**: GUI commands (`codegen`, `show-report`, `--ui`) require a display (`DISPLAY` env var or X11 forwarding)
+- **WSL2**: `--headed`, `--ui`, `codegen` require a display (`DISPLAY` env var or X11 forwarding)
 - **Headless fallback**: Use `--reporter json` or `--reporter list` when no display is available
-- Screenshots and PDFs work fine in headless mode
+- Screenshots, PDFs, and trace files work fine in headless mode
 
-## Example Interaction
+## Example Interactions
 
 ```
-User: login 테스트 실행해줘
+User: 로그인 테스트 만들어줘
 
 Claude: [invokes playwright skill]
-        → playwright test -g "login" --headed
+        → npx playwright codegen https://your-app.com --save-storage=auth.json
+        → Creates tests/login.spec.ts from recorded actions
 ```
 
 ```
-User: Write a test that checks the signup form
+User: 테스트가 가끔 실패해, 플레이키 잡아줘
 
 Claude: [invokes playwright skill]
-        → Creates tests/signup.spec.ts with getByRole selectors
+        → npx playwright test --repeat-each=10 --retries=0 --workers=1
+```
+
+```
+User: 디버그 모드로 실행해줘
+
+Claude: [invokes playwright skill]
+        → npx playwright test --debug --headed --trace=on
 ```
 
 ## File Structure
